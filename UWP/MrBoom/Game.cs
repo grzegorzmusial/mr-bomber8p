@@ -1,4 +1,4 @@
-﻿// Copyright (c) Timofei Zhakov. All rights reserved.
+// Copyright (c) Timofei Zhakov. All rights reserved.
 
 using System;
 using System.Collections.Generic;
@@ -46,15 +46,14 @@ namespace MrBoom
 
             controllers = new List<IController>()
             {
-                new GamepadController(PlayerIndex.One),
-                new GamepadController(PlayerIndex.Two),
-                new GamepadController(PlayerIndex.Three),
-                new GamepadController(PlayerIndex.Four),
-                new KeyboardController(Keys.I, Keys.K, Keys.J, Keys.L, Keys.U, Keys.O),
-                new KeyboardController(Keys.T, Keys.G, Keys.F, Keys.H, Keys.R, Keys.Y),
-                new KeyboardController(Keys.W, Keys.S, Keys.A, Keys.D, Keys.LeftControl, Keys.LeftShift),
-                new KeyboardController(Keys.Up, Keys.Down, Keys.Left, Keys.Right, Keys.RightControl, Keys.RightShift),
-
+                new GamepadController(0),
+                new GamepadController(1),
+                new GamepadController(2),
+                new GamepadController(3),
+                new GamepadController(4),
+                new GamepadController(5),
+                new GamepadController(6),
+                new GamepadController(7),
             };
         }
 

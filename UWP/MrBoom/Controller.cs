@@ -1,4 +1,4 @@
-﻿// Copyright (c) Timofei Zhakov. All rights reserved.
+// Copyright (c) Timofei Zhakov. All rights reserved.
 
 using System;
 using System.Collections.Generic;
@@ -129,11 +129,11 @@ namespace MrBoom
 
     public class GamepadController : AbstractController
     {
-        private readonly PlayerIndex index;
+        private readonly int index;
 
         readonly float deadZone = 0.5f;
 
-        public GamepadController(PlayerIndex index)
+        public GamepadController(int index)
         {
             this.index = index;
         }
