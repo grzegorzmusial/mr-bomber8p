@@ -1,30 +1,27 @@
-﻿// Copyright (c) Timofei Zhakov. All rights reserved.
+// Copyright (c) Timofei Zhakov. All rights reserved.
 
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Windows.ApplicationModel.Core;
 using Windows.Storage;
+using Windows.UI.Core;
+using Windows.UI.Xaml;
+using Windows.UI.Xaml.Controls;
 
 namespace MrBoom
 {
     public class NameGenerator
     {
-        private readonly Random random;
-        private List<string> names;
-
+        private List<string> names = new List<string>();
 
         public NameGenerator(Random random)
         {
-            this.random = random;
-            names = new List<string>(); // temporary empty list
         }
 
         public string GenerateName(int index)
         {
-            
-            var ret = names[index];
-            
-            return ret;
+            return index < names.Count ? names[index] : string.Empty;
         }
 
         public async Task InitializeAsync()
@@ -34,44 +31,106 @@ namespace MrBoom
 
         public async Task<List<string>> LoadNamesAsync()
         {
-            StorageFolder localFolder = ApplicationData.Current.LocalFolder;
-            List<string> names = new List<string>();
+            var file = await ApplicationData.Current.LocalFolder.TryGetItemAsync("names.txt") as StorageFile;
+            if (file == null)
+                return new List<string>();
 
-            try
-            {
-                await GetNamesFromFile(localFolder, names);
-            }
-            catch (Exception)
-            {
-                await SaveNamesAsync();
-                await GetNamesFromFile(localFolder, names);
-            }
-
-            return names;
+            return new List<string>(await FileIO.ReadLinesAsync(file));
         }
 
-        private static async Task GetNamesFromFile(StorageFolder localFolder, List<string> names)
+        // Show native text entry so both a keyboard and the Windows gamepad keyboard work.
+        public async Task<string> EditNameAsync(int index)
         {
-            StorageFile file = await localFolder.GetFileAsync("names.txt");
-            var lines = await FileIO.ReadLinesAsync(file);
-            names.AddRange(lines);
+            var completion = new TaskCompletionSource<string>();
+            await CoreApplication.MainView.CoreWindow.Dispatcher.RunAsync(CoreDispatcherPriority.Normal, async () =>
+            {
+                try
+                {
+                    await InitializeAsync();
+                    var input = new TextBox
+                    {
+                        Text = GenerateName(index),
+                        MaxLength = 8,
+                        PlaceholderText = "Wpisz imię"
+                    };
+                    var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
+                    var content = new StackPanel { Spacing = 12 };
+                    content.Children.Add(new TextBlock
+                    {
+                        Text = "Zmień zapisane imię lub wpisz nowe. Maksymalnie 8 znaków: litery a-z, cyfry, spacje, kropka i myślnik.",
+                        TextWrapping = TextWrapping.Wrap
+                    });
+                    content.Children.Add(input);
+                    content.Children.Add(error);
+                    var dialog = new ContentDialog
+                    {
+                        Title = "Imię gracza " + (index + 1),
+                        Content = content,
+                        PrimaryButtonText = "Zapisz i dołącz",
+                        CloseButtonText = "Anuluj"
+                    };
+                    dialog.Opened += (sender, args) =>
+                    {
+                        input.Focus(FocusState.Programmatic);
+                        input.SelectAll();
+                    };
+
+                    while (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                    {
+                        var name = input.Text.Trim().ToLowerInvariant();
+                        if (!IsValidName(name))
+                        {
+                            error.Text = "Wpisz od 1 do 8 znaków: a-z, 0-9, spacja, kropka lub myślnik.";
+                            continue;
+                        }
+
+                        try
+                        {
+                            var updated = new List<string>(names);
+                            while (updated.Count <= index)
+                                updated.Add("player" + (updated.Count + 1));
+                            updated[index] = name;
+                            var folder = ApplicationData.Current.LocalFolder;
+                            var file = await folder.CreateFileAsync("names.tmp", CreationCollisionOption.ReplaceExisting);
+                            await FileIO.WriteLinesAsync(file, updated);
+                            await file.MoveAsync(folder, "names.txt", NameCollisionOption.ReplaceExisting);
+                            names = updated;
+                            completion.SetResult(name);
+                            return;
+                        }
+                        catch (Exception)
+                        {
+                            error.Text = "Nie udało się zapisać names.txt. Spróbuj ponownie lub anuluj.";
+                        }
+                    }
+                    completion.SetResult(null);
+                }
+                catch (Exception)
+                {
+                    await new ContentDialog
+                    {
+                        Title = "Nie można odczytać imion",
+                        Content = "Nie udało się odczytać names.txt. Sprawdź plik i spróbuj ponownie. Zapisane imiona nie zostały zmienione.",
+                        CloseButtonText = "OK"
+                    }.ShowAsync();
+                    completion.TrySetResult(null);
+                }
+            });
+            return await completion.Task;
         }
 
-        public async Task SaveNamesAsync()
+        private static bool IsValidName(string name)
         {
-            // Get the app's local folder
-            StorageFolder localFolder = ApplicationData.Current.LocalFolder;
-
-            // Create or replace the file
-            StorageFile file = await localFolder.CreateFileAsync("names.txt", CreationCollisionOption.ReplaceExisting);
-
-            List<string> names = new List<string>
+            if (name.Length == 0 || name.Length > 8)
+                return false;
+            foreach (char character in name)
             {
-                "ola", "ala", "gre", "srv", "zuk", "jer", "ami", "mar"
-            };
-
-            // Write all names, each on a new line
-            await FileIO.WriteLinesAsync(file, names);
+                if (!(character >= 'a' && character <= 'z') &&
+                    !(character >= '0' && character <= '9') &&
+                    character != ' ' && character != '.' && character != '-')
+                    return false;
+            }
+            return true;
         }
     }
 }

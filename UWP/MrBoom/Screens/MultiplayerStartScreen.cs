@@ -1,4 +1,4 @@
-﻿// Copyright (c) Timofei Zhakov. All rights reserved.
+// Copyright (c) Timofei Zhakov. All rights reserved.
 
 using System;
 using System.Collections.Generic;
@@ -25,13 +25,14 @@ namespace MrBoom
             $"v{Game.Version}!!!   " +
             "players can join using their drop bomb button second press or enter will start game   " +
             "gamepad controller: d-pad or left stick - move  a button - drop bomb  b button radio control   " +
-            "right keyboard: arrows - move  ctrl - drop  bomb  shift - radio control   " +
-            "left keyboard: wsad - move  ctrl - drop  bomb  shift - radio control   ";
+            "enter or edit your name when joining   " +
+            "names are saved for the next game   ";
 
         private int startTick = -1;
         private TeamMode teamMode = 0;
         private readonly List<IPlayerState> players;
         private Menu menu;
+        private bool editingName;
 
         public MultiplayerStartScreen(Assets assets, List<Team> teams, List<IController> controllers, Settings settings)
         {
@@ -43,7 +44,7 @@ namespace MrBoom
             unjoinedControllers = new List<IController>(controllers);
             joinedControllers = new List<IController>();
             nameGenerator = new NameGenerator(Terrain.Random);
-            nameGenerator.InitializeAsync();
+
             players = new List<IPlayerState>();
             teamMode = settings.TeamMode;
 
@@ -130,25 +131,27 @@ namespace MrBoom
             menu?.Draw(ctx);
         }
 
-        protected IPlayerState CreatePlayer(int index, IController controller)
+        private async void JoinPlayerAsync(IController controller)
         {
-            return new HumanPlayerState(controller, index, nameGenerator.GenerateName(index));
-        }
-
-        protected bool AddPlayer(IController controller)
-        {
-            if (players.Count < 8)
+            editingName = true;
+            Controller.Reset(controllers);
+            try
             {
-                players.Add(CreatePlayer(players.Count, controller));
-                return true;
+                var name = await nameGenerator.EditNameAsync(players.Count);
+                if (name != null)
+                {
+                    players.Add(new HumanPlayerState(controller, players.Count, name));
+                    unjoinedControllers.Remove(controller);
+                    joinedControllers.Add(controller);
+                    assets.Sounds.Addplayer.Play();
+                }
             }
-            else
+            finally
             {
-                players.Add(CreatePlayer(players.Count, controller));
-                return true;
+                Controller.Reset(controllers);
+                editingName = false;
             }
         }
-
         protected bool AddBot()
         {
             if (players.Count < 8)
@@ -164,32 +167,20 @@ namespace MrBoom
 
         public void Update()
         {
+            if (editingName) return;
+
             tick++;
 
             if (menu == null)
             {
-                List<IController> toRemove = new List<IController>();
                 foreach (IController controller in unjoinedControllers)
                 {
-                    if (controller.IsKeyDown(PlayerKeys.Bomb))
+                    if (players.Count < 8 && controller.IsKeyDown(PlayerKeys.Bomb))
                     {
-                        if (AddPlayer(controller))
-                        {
-                            assets.Sounds.Addplayer.Play();
-
-                            toRemove.Add(controller);
-                        }
+                        JoinPlayerAsync(controller);
+                        return;
                     }
                 }
-
-                foreach (IController controller in toRemove)
-                {
-                    controller.Reset();
-                    controller.Update();
-                    unjoinedControllers.Remove(controller);
-                    joinedControllers.Add(controller);
-                }
-
                 if (Controller.IsKeyDown(controllers, PlayerKeys.Menu))
                 {
                     var options = new IMenuItem[] {
