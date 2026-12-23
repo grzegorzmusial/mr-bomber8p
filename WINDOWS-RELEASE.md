@@ -25,9 +25,4 @@ The workflow uses Release x64 and .NET Native. The first CI run is needed to ver
 compiler, content-pipeline and packaging compatibility; this repair has not yet
 completed a build in GitHub Actions.
 
-Controllers: eight independent Xbox gamepads are read directly through Windows.Gaming.Input
-(Gamepad.Gamepads and GetCurrentReading), without XInput. Connect all controllers in
-Windows before joining. Connected pads keep their player slots if another disconnects.
-A newly connected device takes the first free slot. Input still depends on Windows
-recognizing each controller separately. Eight physical controllers have not been tested.
-
+Controllers: see CONTROLS.md for mixed Xbox, DualSense and keyboard controls.

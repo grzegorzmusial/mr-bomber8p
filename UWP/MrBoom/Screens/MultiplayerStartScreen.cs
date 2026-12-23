@@ -24,7 +24,8 @@ namespace MrBoom
             "welcome to mr.bomber " +
             $"v{Game.Version}!!!   " +
             "players can join using their drop bomb button second press or enter will start game   " +
-            "gamepad controller: d-pad or left stick - move  a button - drop bomb  b button radio control   " +
+            "8 players: mix xbox dualsense and keyboard   " +
+            "pad: d-pad or left stick - move  a or cross - join and bomb  b or circle - radio control   " +
             "enter or edit your name when joining   " +
             "names are saved for the next game   ";
 

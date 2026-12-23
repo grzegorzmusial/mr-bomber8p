@@ -48,6 +48,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Get-ChildItem $packageDir -Recurse -Filter *.appxbundle)) { throw 'No appxbundle was generated.' }
           Copy-Item WINDOWS-RELEASE.md $packageDir/INSTALL.md
+          Copy-Item CONTROLS.md $packageDir/CONTROLS.md
           Compress-Archive -Path "$packageDir/*" -DestinationPath Mr-Bomber-Windows-x64.zip
 
       - uses: actions/upload-artifact@v4

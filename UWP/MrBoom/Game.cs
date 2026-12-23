@@ -44,17 +44,7 @@ namespace MrBoom
 
             Content.RootDirectory = "Content";
 
-            controllers = new List<IController>()
-            {
-                new GamepadController(0),
-                new GamepadController(1),
-                new GamepadController(2),
-                new GamepadController(3),
-                new GamepadController(4),
-                new GamepadController(5),
-                new GamepadController(6),
-                new GamepadController(7),
-            };
+            controllers = Controller.CreateInputs();
         }
 
         protected override void Initialize()

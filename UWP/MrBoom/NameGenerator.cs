@@ -67,7 +67,18 @@ namespace MrBoom
                         Title = "Imię gracza " + (index + 1),
                         Content = content,
                         PrimaryButtonText = "Zapisz i dołącz",
-                        CloseButtonText = "Anuluj"
+                        CloseButtonText = "Anuluj",
+                        DefaultButton = ContentDialogButton.Primary
+                    };
+                    bool enterSubmitted = false;
+                    input.KeyDown += (sender, args) =>
+                    {
+                        if (args.Key == Windows.System.VirtualKey.Enter)
+                        {
+                            args.Handled = true;
+                            enterSubmitted = true;
+                            dialog.Hide();
+                        }
                     };
                     dialog.Opened += (sender, args) =>
                     {
@@ -75,8 +86,11 @@ namespace MrBoom
                         input.SelectAll();
                     };
 
-                    while (await dialog.ShowAsync() == ContentDialogResult.Primary)
+                    while (true)
                     {
+                        enterSubmitted = false;
+                        var action = await dialog.ShowAsync();
+                        if (action != ContentDialogResult.Primary && !enterSubmitted) break;
                         var name = input.Text.Trim().ToLowerInvariant();
                         if (!IsValidName(name))
                         {
